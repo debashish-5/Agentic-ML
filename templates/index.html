@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML GenAI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-scroll::-webkit-scrollbar { width: 5px; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white p-4 shadow-lg flex justify-between items-center">
+        <h1 class="text-xl font-bold tracking-tight">Agentic <span class="text-blue-400">ML</span></h1>
+        <div class="text-xs bg-slate-800 px-3 py-1 rounded-full border border-slate-700">Mistral-7B Active</div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 flex flex-col max-w-4xl mx-auto w-full p-4 overflow-hidden">
+        
+        <!-- Chat History -->
+        <div id="chat-box" class="flex-1 overflow-y-auto chat-scroll space-y-4 pr-2">
+            <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm max-w-[80%]">
+                <p class="text-slate-700">Hello! I can train models on your CSVs or run predictions. What's on your mind?</p>
+            </div>
+        </div>
+
+        <!-- Loading Indicator (Hidden) -->
+        <div id="loader" class="hidden py-2 text-center">
+            <span class="text-sm text-slate-400 animate-pulse">Agent is thinking...</span>
+        </div>
+
+        <!-- Input Section -->
+        <div class="mt-4 bg-white p-2 rounded-2xl shadow-md border border-slate-200">
+            <form id="chat-form" class="flex items-center gap-2">
+                <input type="text" id="user-input" 
+                    placeholder="e.g. 'Predict for a 32yo divorced user'" 
+                    class="flex-1 p-3 focus:outline-none text-slate-700 bg-transparent">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl transition-all font-medium">
+                    Send
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const chatForm = document.getElementById('chat-form');
+        const chatBox = document.getElementById('chat-box');
+        const loader = document.getElementById('loader');
+
+        chatForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('user-input');
+            const query = input.value.trim();
+            if (!query) return;
+
+            // User Message UI
+            addMessage(query, 'user');
+            input.value = '';
+            loader.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ 'user_input': query })
+                });
+                
+                const data = await response.json();
+                addMessage(data.response, 'ai');
+            } catch (err) {
+                addMessage("Error: Could not connect to backend.", 'ai');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        function addMessage(text, sender) {
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
+            
+            const msg = document.createElement('div');
+            msg.className = sender === 'user' 
+                ? 'bg-blue-600 text-white p-4 rounded-2xl rounded-tr-none shadow-sm max-w-[80%]' 
+                : 'bg-white border border-slate-200 text-slate-800 p-4 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]';
+            
+            msg.innerText = text;
+            wrapper.appendChild(msg);
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
